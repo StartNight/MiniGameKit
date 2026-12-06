@@ -444,10 +444,22 @@ namespace MGKit.Editor
         public static bool IsWeChatWasmAvailable()
         {
             // 只做存在性判断，避免直接引用 WeChatWASM 导致编译依赖。
-            return Type.GetType("WeChatWASM.WX, Assembly-CSharp") != null
+            // 注意：插件（com.qq.weixin.minigame）把 WXConvertCore 编译进独立程序集 WxEditor，
+            // 不带程序集名的 Type.GetType 只会在调用方程序集里查找，永远找不到，所以必须遍历已加载程序集。
+            if (Type.GetType("WeChatWASM.WX, Assembly-CSharp") != null
                 || Type.GetType("WeChatWASM.WX, Assembly-CSharp-Editor") != null
                 || Type.GetType("WeChatWASM.WXConvertCore, Assembly-CSharp-Editor") != null
-                || Type.GetType("WeChatWASM.WXConvertCore") != null;
+                || Type.GetType("WeChatWASM.WXConvertCore") != null)
+                return true;
+
+            var assemblies = AppDomain.CurrentDomain.GetAssemblies();
+            for (int i = 0; i < assemblies.Length; i++)
+            {
+                if (assemblies[i].GetType("WeChatWASM.WXConvertCore") != null)
+                    return true;
+            }
+
+            return false;
         }
 
         /// <summary>
@@ -591,8 +603,7 @@ namespace MGKit.Editor
         static bool TryRunWeChatExport(out string exportError)
         {
             exportError = "UNKNOWN";
-            var wxConvertCoreType = Type.GetType("WeChatWASM.WXConvertCore, Assembly-CSharp-Editor")
-                ?? Type.GetType("WeChatWASM.WXConvertCore");
+            var wxConvertCoreType = FindWeChatConvertCoreType();
             if (wxConvertCoreType == null)
                 return false;
 
@@ -608,6 +619,28 @@ namespace MGKit.Editor
             var result = doExportMethod.Invoke(null, new object[] { true });
             exportError = result?.ToString() ?? "NULL";
             return true;
+        }
+
+        /// <summary>
+        /// 查找插件中的 WXConvertCore 类型。插件的类型位于 WxEditor 程序集，
+        /// 无程序集名的 Type.GetType 找不到，因此遍历已加载程序集兜底。
+        /// </summary>
+        static Type FindWeChatConvertCoreType()
+        {
+            var type = Type.GetType("WeChatWASM.WXConvertCore, Assembly-CSharp-Editor")
+                ?? Type.GetType("WeChatWASM.WXConvertCore");
+            if (type != null)
+                return type;
+
+            var assemblies = AppDomain.CurrentDomain.GetAssemblies();
+            for (int i = 0; i < assemblies.Length; i++)
+            {
+                type = assemblies[i].GetType("WeChatWASM.WXConvertCore");
+                if (type != null)
+                    return type;
+            }
+
+            return null;
         }
 
         static bool TryRunWebGLFallbackBuild(string outputPath)
