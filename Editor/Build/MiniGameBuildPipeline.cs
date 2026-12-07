@@ -262,6 +262,15 @@ namespace MGKit.Editor
 
                 OnProgress?.Invoke(0.05f, "准备微信导出 PlayerSettings（External 调试符号）...");
                 WebGLCiBuild.EnsureWeChatExportPlayerSettings();
+                if (WeChatTemplateBootstrap.TryEnsureTemplate(
+                        MGKitEditorPaths.ProjectRoot,
+                        out string wxTemplateName,
+                        out string wxTemplateSrc)
+                    && wxTemplateSrc != "already-present")
+                {
+                    AssetDatabase.Refresh();
+                    Log($"已自动复制缺失的微信模板 {wxTemplateName}（来源: {wxTemplateSrc}）");
+                }
                 if (config.ApplyWebGLOptimizations)
                 {
                     Log(

@@ -60,6 +60,7 @@ namespace MGKit.Editor
             InitConfigs();
             ToolbarExtender.RightToolbarGUI.Add(OnToolbarGUI);
             EditorApplication.delayCall += EnsureDouyinMacroConsistentWithSdk;
+            EditorApplication.delayCall += EnsureWeChatTemplateWhenWeChatActive;
         }
 
         /// <summary>
@@ -84,6 +85,34 @@ namespace MGKit.Editor
             Debug.LogWarning(
                 "[PlatformSwitchTool] 检测到 DOUYINMINIGAME 但 StarkSDK 缺失，已清除该宏以避免编译错误。请重新切换到「抖音小游戏」。");
             UpdateMacros(group, "");
+        }
+
+        /// <summary>
+        /// 若已启用微信小游戏宏但对应版本的 WebGL 模板缺失，待微信 UPM 包就绪后自动从 SDK 复制补齐。
+        /// </summary>
+        static void EnsureWeChatTemplateWhenWeChatActive()
+        {
+            var group = EditorUserBuildSettings.selectedBuildTargetGroup;
+            string defines = PlayerSettings.GetScriptingDefineSymbolsForGroup(group);
+            if (!defines.Contains(MGKitScriptingDefines.WeChat))
+            {
+                if (EditorUserBuildSettings.activeBuildTarget != BuildTarget.WebGL)
+                    return;
+
+                defines = PlayerSettings.GetScriptingDefineSymbolsForGroup(BuildTargetGroup.WebGL);
+                if (!defines.Contains(MGKitScriptingDefines.WeChat))
+                    return;
+            }
+
+            if (WeChatTemplateBootstrap.IsTemplateReady(PROJ_ROOT))
+                return;
+
+            if (WeChatTemplateBootstrap.TryEnsureTemplate(PROJ_ROOT, out string templateName, out string source)
+                && source != "already-present")
+            {
+                AssetDatabase.Refresh();
+                Debug.Log($"[PlatformSwitchTool] 微信 UPM 就绪后已自动补齐模板 {templateName}（来源: {source}）。");
+            }
         }
 
         private static void InitConfigs()
@@ -260,6 +289,7 @@ namespace MGKit.Editor
                         Debug.Log(added
                             ? "[PlatformSwitchTool] 已写入微信 UPM 依赖到 manifest.json"
                             : "[PlatformSwitchTool] manifest 已含微信 UPM，保留现有 URL");
+                        EnsureWeChatTemplateForSwitch();
                     }
                     else if (ManifestPackageSwitcher.RemovePackage(MGKitEditorPaths.WeChatUpmPackageId))
                     {
@@ -687,7 +717,32 @@ namespace MGKit.Editor
                 return;
             }
 
+            if (mode == AddressablesProviderMode.WeChat && !WeChatTemplateBootstrap.IsTemplateReady(PROJ_ROOT))
+            {
+                if (WeChatTemplateBootstrap.TryEnsureTemplate(PROJ_ROOT, out string templateName, out string source)
+                    && source != "already-present")
+                {
+                    AssetDatabase.Refresh();
+                    Debug.Log($"[PlatformSwitchTool] 已自动补齐微信模板 {templateName}（来源: {source}）。");
+                }
+            }
+
             SafeApplyAddressablesProviders(mode);
+        }
+
+        private static void EnsureWeChatTemplateForSwitch()
+        {
+            if (WeChatTemplateBootstrap.TryEnsureTemplate(PROJ_ROOT, out string templateName, out string source))
+            {
+                if (source == "already-present")
+                    Debug.Log($"[PlatformSwitchTool] 微信模板 {templateName} 已存在，跳过复制。");
+                else
+                    Debug.Log($"[PlatformSwitchTool] 已自动复制微信模板 {templateName}（来源: {source}）");
+            }
+            else
+            {
+                Debug.Log($"[PlatformSwitchTool] 微信模板 {templateName} 尚未就绪，待微信 UPM 包解析完成后将自动补齐。");
+            }
         }
 
         static bool AreDouyinProviderTypesReady()
