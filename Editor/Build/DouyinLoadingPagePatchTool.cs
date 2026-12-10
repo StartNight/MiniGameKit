@@ -51,7 +51,7 @@ namespace MGKit.Editor
             $@"(iconConfig:\s*\{{\s*visible:\s*true,\s*style:\s*\{{\s*)width:\s*{PlaceholderOrNumber},\s*height:\s*{PlaceholderOrNumber},\s*bottom:\s*{PlaceholderOrNumber},",
             RegexOptions.Singleline);
 
-        [MenuItem(MGKitEditorPaths.BuildDouyinMenu + "应用加载页配置", false, 56)]
+        [MenuItem(MGKitEditorPaths.LoadingPageMenu + "抖音小游戏", false, 10)]
         public static void ApplyLoadingPageConfig()
         {
             if (!File.Exists(MGKitEditorPaths.ToFullPath(SourceLogoPath)))
@@ -87,7 +87,7 @@ namespace MGKit.Editor
                 "确定");
         }
 
-        [MenuItem(MGKitEditorPaths.BuildDouyinMenu + "应用加载页配置", true, 56)]
+        [MenuItem(MGKitEditorPaths.LoadingPageMenu + "抖音小游戏", true, 10)]
         public static bool ValidateApplyLoadingPageConfig() =>
             TryResolveStarkTemplatePaths(out _, out _);
 

@@ -45,7 +45,7 @@ namespace MGKit.Editor
             @"(iconConfig:\s*\{\s*visible:\s*true,\s*style:\s*\{\s*)width:\s*\d+,\s*height:\s*\d+,\s*bottom:\s*\d+,",
             RegexOptions.Singleline);
 
-        [MenuItem(MGKitEditorPaths.BuildWeChatMenu + "应用加载页配置", false, 56)]
+        [MenuItem(MGKitEditorPaths.LoadingPageMenu + "微信小游戏", false, 11)]
         public static void ApplyLoadingPageConfig()
         {
             if (!File.Exists(ToFullPath(SourceLogoPath)))
