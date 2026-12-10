@@ -8,7 +8,7 @@ namespace MGKit
 {
     /// <summary>
     /// 各平台大厅 / 设置页能力开关，收敛项目内分散的 #if 分支。
-    /// 配置见 Assets/Resources/MGKit/PlatformFeatureConfig.asset。
+    /// 配置见 Assets/Resources/MiniGameKit/PlatformFeatureConfig.asset。
     /// </summary>
     public static class PlatformFeatureFlags
     {

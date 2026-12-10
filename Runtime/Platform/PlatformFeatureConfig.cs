@@ -12,7 +12,7 @@ namespace MGKit
     [CreateAssetMenu(fileName = "PlatformFeatureConfig", menuName = "MGKit/Platform Feature Config")]
     public class PlatformFeatureConfig : ScriptableObject
     {
-        public const string DefaultResourcesPath = "MGKit/PlatformFeatureConfig";
+        public const string DefaultResourcesPath = "MiniGameKit/PlatformFeatureConfig";
 
         [Tooltip("可选。非 Default 时强制使用该平台的配置（便于 Editor 内预览某平台 UI）。")]
         public MiniGamePlatform platformOverride;

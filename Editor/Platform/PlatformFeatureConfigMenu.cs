@@ -30,7 +30,7 @@ namespace MGKit.Editor
             var asset = AssetDatabase.LoadAssetAtPath<PlatformFeatureConfig>(DefaultAssetPath);
             if (asset == null)
             {
-                EnsureFolder("Assets/Resources/MGKit");
+                EnsureFolder("Assets/Resources/MiniGameKit");
                 asset = ScriptableObject.CreateInstance<PlatformFeatureConfig>();
                 asset.EnsureAllPlatforms();
                 AssetDatabase.CreateAsset(asset, DefaultAssetPath);

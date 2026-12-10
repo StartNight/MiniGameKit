@@ -142,11 +142,21 @@ namespace MGKit.Editor
             set => EditorPrefs.SetString(Prefix + "AndroidKeyaliasPass", value);
         }
 
-        public const string DefaultPlatformFeatureConfigAssetPath = "Assets/Resources/MGKit/PlatformFeatureConfig.asset";
+        public const string DefaultPlatformFeatureConfigAssetPath = "Assets/Resources/MiniGameKit/PlatformFeatureConfig.asset";
+
+        public const string LegacyPlatformFeatureConfigAssetPath = "Assets/Resources/MGKit/PlatformFeatureConfig.asset";
 
         public static string PlatformFeatureConfigAssetPath
         {
-            get => EditorPrefs.GetString(Prefix + "PlatformFeatureConfig", DefaultPlatformFeatureConfigAssetPath);
+            get
+            {
+                string path = EditorPrefs.GetString(Prefix + "PlatformFeatureConfig", DefaultPlatformFeatureConfigAssetPath);
+                if (path != LegacyPlatformFeatureConfigAssetPath)
+                    return path;
+
+                EditorPrefs.SetString(Prefix + "PlatformFeatureConfig", DefaultPlatformFeatureConfigAssetPath);
+                return DefaultPlatformFeatureConfigAssetPath;
+            }
             set => EditorPrefs.SetString(Prefix + "PlatformFeatureConfig", value);
         }
 
