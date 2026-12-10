@@ -43,6 +43,8 @@ namespace MGKit.Editor
             if (settings == null)
                 return snapshot;
 
+            ReloadSchemasFromDisk(settings);
+
             foreach (var group in settings.groups)
             {
                 if (group == null)
@@ -63,6 +65,37 @@ namespace MGKit.Editor
             }
 
             return snapshot;
+        }
+
+        /// <summary>
+        /// 从磁盘强制重载 Schema 资源。
+        /// 外部修改（git 切分支/回滚、脚本改资源）不一定触发 Unity 重新导入，
+        /// 此时内存中的分组 Schema 可能是旧 Provider，直接快照会在构建结束后覆盖磁盘配置。
+        /// </summary>
+        static void ReloadSchemasFromDisk(AddressableAssetSettings settings)
+        {
+            var paths = new List<string>();
+            foreach (var group in settings.groups)
+            {
+                if (group == null)
+                    continue;
+
+                var schema = group.GetSchema<BundledAssetGroupSchema>();
+                if (schema == null)
+                    continue;
+
+                string path = AssetDatabase.GetAssetPath(schema);
+                if (string.IsNullOrEmpty(path) || paths.Contains(path))
+                    continue;
+
+                paths.Add(path);
+            }
+
+            for (int i = 0; i < paths.Count; i++)
+                AssetDatabase.ImportAsset(paths[i], ImportAssetOptions.ForceUpdate);
+
+            if (paths.Count > 0)
+                Debug.Log($"[Build] 已从磁盘刷新 {paths.Count} 个 Addressables Schema，确保 Provider 快照与工程文件一致。");
         }
 
         public void Restore()
