@@ -35,6 +35,16 @@ namespace MGKit
         /// <summary>带启动参数的 OnShow（抖音侧边栏复访等场景使用）。</summary>
         public static event Action<Dictionary<string, object>> OnMiniGameShowWithOptions;
 
+        /// <summary>当前运行平台；首次访问会完成 AdManager 初始化。</summary>
+        public static MiniGamePlatform CurrentPlatform
+        {
+            get
+            {
+                EnsurePlatformSdk();
+                return AdManager.Instance.CurrentPlatform;
+            }
+        }
+
         public override void AwakeOf()
         {
             base.AwakeOf();
