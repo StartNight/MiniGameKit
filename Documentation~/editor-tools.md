@@ -135,6 +135,18 @@ Provider 切换失败时仅 `LogWarning`，**不回滚**已成功的平台宏 / 
 2. **`StarkBuilderSettings` → Asset Bundle FS Enabled**：构建抖音小游戏前，请在 StarkSDK 构建设置中手动勾选 **Asset Bundle FS Enabled**。
 3. **`TTUnload`**：TT Bundle 卸载须调用 `TTUnload`（非 Unity 默认 `Unload`）。`TTAssetBundleProvider` 内已在释放路径调用 `TTUnload`，无需业务层额外处理。
 
+### 抖音导出后处理（DouyinPostBuild）
+
+`MiniGameBuildPipeline.RunDouyinBuild` 在 TTSDK 构建前后会自动执行以下处理：
+
+| 时机 | 行为 |
+|------|------|
+| 构建前 | 读取 `Assets/Editor/StarkBuilderSetting.asset` 的 `CDN` 字段。非空时规范化为 `<CDN 根>/tt/vX.Y`（版本取 `bundleVersion` 前两段），并开启 `UseDataCDNAsStreamingAssetsUrl`、`ClearStreamingAssets`；为空则保持包内 StreamingAssets 的本地模式。 |
+| 构建后 | 把 `tt-minigame/webgl.symbols.json` 移到 `build/DouyinMiniGame/symbols/`，不进入小游戏包体（保留用于错误堆栈还原上传）。 |
+| 构建后（CDN 模式） | 把 Addressables 产物镜像到 `ServerData/<ProductName>/tt/vX.Y/StreamingAssets/`，并移除包内 StreamingAssets。该镜像目录需整体上传到 `CDN` 指向的地址。 |
+
+> 启用 CDN 模式后，需在抖音开放平台把 CDN 域名加入 **request 合法域名**，否则真机/模拟器无法拉取资源。完整小游戏工程仍输出在 `build/DouyinMiniGame/tt-minigame/`。
+
 ---
 
 ## Android
