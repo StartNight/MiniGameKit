@@ -1,7 +1,8 @@
 /****************************************************
  * FileName:		SidebarUI
  * Description:		抖音侧边栏复访入口（必接能力）
- *                  仅在支持侧边栏的宿主显示；从首页侧边栏返回时触发奖励事件。
+ *                  场景中仅挂本脚本；满足条件时用 Resources.Load
+ *                  按需加载侧边栏按键和侧边栏窗口两个预制体。
  *
  *****************************************************/
 
@@ -14,14 +15,20 @@ using UnityEngine.UI;
 namespace MGKit
 {
     /// <summary>
-    /// 抖音侧边栏复访入口。挂在 SidebarUI.prefab 根节点。
+    /// 抖音侧边栏复访入口。挂在场景中的空物体上，运行时按需加载 UI。
     /// 奖励逻辑通过 <see cref="onSidebarReward"/> 交给游戏侧处理。
     /// </summary>
     public class SidebarUI : MonoBehaviour
     {
-        [Header("UI")]
-        [Tooltip("点击后跳转抖音侧边栏的按钮")]
-        public Button openSidebarBut;
+        [Header("资源（Resources 路径，不带扩展名）")]
+        [Tooltip("侧边栏浮动按键预制体")]
+        public string buttonResourcePath = "MiniGameKit/Sidebar/SidebarButton";
+        [Tooltip("侧边栏说明窗口预制体")]
+        public string windowResourcePath = "MiniGameKit/Sidebar/SidebarWindow";
+
+        [Header("画布")]
+        [Tooltip("运行时创建的 Canvas 排序层级")]
+        public int canvasSortingOrder;
 
         [Header("奖励")]
         [Tooltip("领取记录使用的 PlayerPrefs 键；留空则不记录（每次启动都可领）")]
@@ -31,13 +38,10 @@ namespace MGKit
         [Tooltip("从侧边栏返回并成功领奖时触发，由游戏侧发奖")]
         public UnityEvent onSidebarReward;
 
+        private Canvas _canvas;
+        private GameObject _buttonInstance;
+        private GameObject _windowInstance;
         private bool _subscribed;
-
-        private void Awake()
-        {
-            if (openSidebarBut != null)
-                openSidebarBut.onClick.AddListener(OpenSidebar);
-        }
 
         private void OnEnable()
         {
@@ -57,13 +61,25 @@ namespace MGKit
             _subscribed = false;
         }
 
+        private void OnDestroy()
+        {
+            if (_canvas == null)
+                return;
+
+#if UNITY_EDITOR
+            if (!Application.isPlaying)
+            {
+                DestroyImmediate(_canvas.gameObject);
+                return;
+            }
+#endif
+            Destroy(_canvas.gameObject);
+        }
+
         private void Start()
         {
             if (IsRewardClaimed())
-            {
-                Hide();
                 return;
-            }
 
             // 冷启动即来自首页侧边栏
             if (MiniGameKit.IsFromSidebar())
@@ -72,10 +88,13 @@ namespace MGKit
                 return;
             }
 
+            if (MiniGameKit.CurrentPlatform != MiniGamePlatform.DouyinMiniGame)
+                return;
+
             MiniGameKit.CheckSidebarSupported(supported =>
             {
-                if (!supported)
-                    Hide();
+                if (supported)
+                    LoadSidebarButton();
             });
         }
 
@@ -85,6 +104,81 @@ namespace MGKit
                 return;
 
             GrantReward();
+        }
+
+        private void LoadSidebarButton()
+        {
+            if (this == null || _buttonInstance != null || IsRewardClaimed())
+                return;
+
+            var prefab = Resources.Load<GameObject>(buttonResourcePath);
+            if (prefab == null)
+            {
+                Debug.LogError($"[SidebarUI] 未找到侧边栏按键资源：Resources/{buttonResourcePath}");
+                return;
+            }
+
+            var canvas = EnsureCanvas();
+            _buttonInstance = Instantiate(prefab, canvas.transform);
+            _buttonInstance.name = "SidebarButton";
+
+            var button = _buttonInstance.GetComponentInChildren<Button>(true);
+            if (button == null)
+            {
+                Debug.LogError("[SidebarUI] 侧边栏按键预制体缺少 Button 组件");
+                Destroy(_buttonInstance);
+                _buttonInstance = null;
+                return;
+            }
+
+            button.onClick.AddListener(OpenSidebarWindow);
+        }
+
+        private void OpenSidebarWindow()
+        {
+            if (IsRewardClaimed())
+            {
+                CloseAll();
+                return;
+            }
+
+            if (_windowInstance != null)
+            {
+                _windowInstance.SetActive(true);
+                HideButton();
+                return;
+            }
+
+            var prefab = Resources.Load<GameObject>(windowResourcePath);
+            if (prefab == null)
+            {
+                Debug.LogError($"[SidebarUI] 未找到侧边栏窗口资源：Resources/{windowResourcePath}");
+                return;
+            }
+
+            var canvas = EnsureCanvas();
+            _windowInstance = Instantiate(prefab, canvas.transform);
+            _windowInstance.name = "SidebarWindow";
+            _windowInstance.SetActive(true);
+            HideButton();
+
+            var view = _windowInstance.GetComponent<SidebarWindow>();
+            if (view != null)
+            {
+                if (view.closeButton != null)
+                    view.closeButton.onClick.AddListener(CloseSidebarWindow);
+                if (view.openSidebarButton != null)
+                    view.openSidebarButton.onClick.AddListener(OpenSidebar);
+            }
+        }
+
+        private void CloseSidebarWindow()
+        {
+            if (_windowInstance != null)
+                _windowInstance.SetActive(false);
+
+            if (!IsRewardClaimed())
+                ShowButton();
         }
 
         private void OpenSidebar()
@@ -99,13 +193,50 @@ namespace MGKit
         {
             if (IsRewardClaimed())
             {
-                Hide();
+                CloseAll();
                 return;
             }
 
             MarkRewardClaimed();
             onSidebarReward?.Invoke();
-            Hide();
+            CloseAll();
+        }
+
+        private void CloseAll()
+        {
+            if (_windowInstance != null)
+                _windowInstance.SetActive(false);
+            HideButton();
+        }
+
+        private void HideButton()
+        {
+            if (_buttonInstance != null)
+                _buttonInstance.SetActive(false);
+        }
+
+        private void ShowButton()
+        {
+            if (_buttonInstance != null)
+                _buttonInstance.SetActive(true);
+        }
+
+        private Canvas EnsureCanvas()
+        {
+            if (_canvas != null)
+                return _canvas;
+
+            var go = new GameObject("SidebarCanvas", typeof(Canvas), typeof(CanvasScaler), typeof(GraphicRaycaster));
+            _canvas = go.GetComponent<Canvas>();
+            _canvas.renderMode = RenderMode.ScreenSpaceOverlay;
+            _canvas.sortingOrder = canvasSortingOrder;
+
+            var scaler = go.GetComponent<CanvasScaler>();
+            scaler.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize;
+            scaler.referenceResolution = new Vector2(1080f, 1920f);
+            scaler.matchWidthOrHeight = 0.5f;
+
+            return _canvas;
         }
 
         private bool IsRewardClaimed()
@@ -129,11 +260,6 @@ namespace MGKit
             PlayerPrefs.Save();
         }
 
-        private static string TodayKey() => DateTime.Now.ToString("yyyyMMdd");
-
-        private void Hide()
-        {
-            gameObject.SetActive(false);
-        }
+        private static string TodayKey() => DateTime.Now.ToString("yyyy" + "MM" + "dd");
     }
 }
