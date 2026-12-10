@@ -18,6 +18,9 @@ namespace MGKit.Editor
 
         public const string ProjectResourceFolder = "Assets/Resources/MiniGameKit/Sidebar";
 
+        private const string ProjectRootFolder = "Assets/Resources/MiniGameKit";
+        private const string LegacyProjectFolder = "Assets/Resources/MGKit";
+
         private static readonly string[] PrefabNames =
         {
             "SidebarButton.prefab",
@@ -27,10 +30,55 @@ namespace MGKit.Editor
         /// <summary>按目标平台复制或移除项目内的侧边栏资源。</summary>
         public static void Sync(MiniGamePlatform platform)
         {
+            MigrateLegacyFolder();
+
             if (platform == MiniGamePlatform.DouyinMiniGame)
                 CopyToProject();
             else
                 RemoveFromProject();
+        }
+
+        /// <summary>把旧的 Assets/Resources/MGKit 合并进 Assets/Resources/MiniGameKit。</summary>
+        public static void MigrateLegacyFolder()
+        {
+            if (!AssetDatabase.IsValidFolder(LegacyProjectFolder))
+                return;
+
+            EnsureFolder("Assets", "Resources");
+            EnsureFolder("Assets/Resources", "MiniGameKit");
+
+            string[] entries = Directory.GetFileSystemEntries(Path.GetFullPath(LegacyProjectFolder));
+            for (int i = 0; i < entries.Length; i++)
+            {
+                if (entries[i].EndsWith(".meta"))
+                    continue;
+
+                string name = Path.GetFileName(entries[i]);
+                string source = LegacyProjectFolder + "/" + name;
+                string target = ProjectRootFolder + "/" + name;
+
+                bool targetExists = AssetDatabase.IsValidFolder(target)
+                    || AssetDatabase.LoadAssetAtPath<Object>(target) != null;
+
+                if (!targetExists)
+                {
+                    string error = AssetDatabase.MoveAsset(source, target);
+                    if (!string.IsNullOrEmpty(error))
+                        Debug.LogWarning($"[SidebarResourceSync] 迁移失败：{source} → {target}：{error}");
+                }
+                else if (name == "Sidebar" || FilesEqual(source, target))
+                {
+                    // 与统一目录重复的生成物 / 内容一致的旧资源，直接删除
+                    AssetDatabase.DeleteAsset(source);
+                }
+                else
+                {
+                    Debug.LogWarning($"[SidebarResourceSync] 目标已存在，保留旧资源：{source}");
+                }
+            }
+
+            if (IsFolderEmpty(LegacyProjectFolder))
+                AssetDatabase.DeleteAsset(LegacyProjectFolder);
         }
 
         /// <summary>按当前脚本宏（DOUYINMINIGAME）同步。</summary>
@@ -48,7 +96,7 @@ namespace MGKit.Editor
         {
             EnsureFolder("Assets", "Resources");
             EnsureFolder("Assets/Resources", "MiniGameKit");
-            EnsureFolder("Assets/Resources/MiniGameKit", "Sidebar");
+            EnsureFolder(ProjectRootFolder, "Sidebar");
 
             bool succeeded = true;
             for (int i = 0; i < PrefabNames.Length; i++)
@@ -99,6 +147,22 @@ namespace MGKit.Editor
             string path = parent + "/" + child;
             if (!AssetDatabase.IsValidFolder(path))
                 AssetDatabase.CreateFolder(parent, child);
+        }
+
+        private static bool IsFolderEmpty(string assetFolder)
+        {
+            string folderPath = Path.GetFullPath(assetFolder);
+            if (!Directory.Exists(folderPath))
+                return true;
+
+            string[] entries = Directory.GetFileSystemEntries(folderPath);
+            for (int i = 0; i < entries.Length; i++)
+            {
+                if (!entries[i].EndsWith(".meta"))
+                    return false;
+            }
+
+            return true;
         }
 
         private static bool FilesEqual(string sourceAssetPath, string targetAssetPath)
