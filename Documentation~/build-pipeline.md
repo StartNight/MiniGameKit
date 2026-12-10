@@ -165,8 +165,7 @@ config.OutputPath = "";               // 空则用 DefaultOutputDir
 
 | 菜单 | 类 | 说明 |
 |------|-----|------|
-| `Tools/Minigame/应用加载页配置/微信小游戏` | `WeChatLoadingPagePatchTool` | patch 微信 `wechat-default/game.js` 与 Logo |
-| `Tools/Minigame/应用加载页配置/抖音小游戏` | `DouyinLoadingPagePatchTool` | patch StarkSDK `DefaultTemplate/game.js` 与 Logo（样式/文案与微信工具对齐） |
+| `Tools/Minigame/应用加载页配置` | `LoadingPageConfigWindow` | 选择微信/抖音平台，配置 Logo、文案、颜色与尺寸后一键应用；配置保存到 `Assets/Editor/MiniGameKit/LoadingPageConfig.asset` |
 
 详见各工具源码注释。
 
