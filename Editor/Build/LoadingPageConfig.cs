@@ -16,8 +16,8 @@ namespace MGKit.Editor
             "Assets/WebGLTemplates/WYMinigame2022/TemplateData/logo-256.png";
 
         [Header("Logo")]
-        [Tooltip("留空时使用 DefaultLogoAssetPath")]
-        public Texture2D logo;
+        [Tooltip("项目内的图片资源路径（png/jpg）。留空时使用 DefaultLogoAssetPath")]
+        public string logoPath = string.Empty;
 
         [Header("文案")]
         public string firstStartText = "加载游戏中，请耐心等待！";
@@ -52,14 +52,7 @@ namespace MGKit.Editor
         /// <summary>返回 Logo 的资源路径：未指定时回退到默认 Logo。</summary>
         public string ResolveLogoAssetPath()
         {
-            if (logo != null)
-            {
-                string path = AssetDatabase.GetAssetPath(logo);
-                if (!string.IsNullOrEmpty(path))
-                    return path;
-            }
-
-            return DefaultLogoAssetPath;
+            return string.IsNullOrEmpty(logoPath) ? DefaultLogoAssetPath : logoPath;
         }
 
         /// <summary>加载工程内的配置；不存在时创建并保存。</summary>
@@ -80,7 +73,7 @@ namespace MGKit.Editor
 
         public void ResetToDefaults()
         {
-            logo = null;
+            logoPath = string.Empty;
 
             firstStartText = "加载游戏中，请耐心等待！";
             initText = "快好了";

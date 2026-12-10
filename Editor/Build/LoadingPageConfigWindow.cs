@@ -79,9 +79,29 @@ namespace MGKit.Editor
         {
             EditorGUILayout.Space(6);
             GUILayout.Label("Logo", EditorStyles.boldLabel);
-            _config.logo = (Texture2D)EditorGUILayout.ObjectField(
-                "Logo 贴图", _config.logo, typeof(Texture2D), false);
-            if (_config.logo == null)
+
+            // 用 Object 接收：Assets/WebGLTemplates 下的图片会被 Unity 以 DefaultAsset 导入，
+            // 不能直接拖进 Texture2D 字段。
+            var current = LoadLogoObject();
+            var picked = EditorGUILayout.ObjectField("Logo 资源", current, typeof(Object), false);
+            if (picked != current)
+            {
+                string pickedPath = picked == null ? string.Empty : AssetDatabase.GetAssetPath(picked);
+                if (picked != null && !IsSupportedImage(pickedPath))
+                {
+                    _status = "请选择项目内的 PNG/JPG 图片资源。";
+                    _statusType = MessageType.Error;
+                }
+                else
+                {
+                    _config.logoPath = pickedPath;
+                    EditorUtility.SetDirty(_config);
+                }
+            }
+
+            _config.logoPath = EditorGUILayout.TextField("资源路径", _config.logoPath);
+
+            if (string.IsNullOrEmpty(_config.logoPath))
             {
                 EditorGUILayout.HelpBox(
                     $"未指定 Logo，将使用默认资源：\n{LoadingPageConfig.DefaultLogoAssetPath}",
@@ -89,10 +109,25 @@ namespace MGKit.Editor
             }
             else
             {
-                EditorGUILayout.HelpBox(
-                    $"将复制：{_config.ResolveLogoAssetPath()}",
-                    MessageType.None);
+                EditorGUILayout.HelpBox($"将复制：{_config.logoPath}", MessageType.None);
             }
+        }
+
+        private Object LoadLogoObject()
+        {
+            if (string.IsNullOrEmpty(_config.logoPath))
+                return null;
+
+            return AssetDatabase.LoadAssetAtPath<Object>(_config.logoPath);
+        }
+
+        private static bool IsSupportedImage(string assetPath)
+        {
+            if (string.IsNullOrEmpty(assetPath))
+                return false;
+
+            string ext = System.IO.Path.GetExtension(assetPath).ToLowerInvariant();
+            return ext == ".png" || ext == ".jpg" || ext == ".jpeg";
         }
 
         private void DrawTextSection()
