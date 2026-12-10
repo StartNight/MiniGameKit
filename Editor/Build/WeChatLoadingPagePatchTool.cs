@@ -1,5 +1,6 @@
 ﻿#if UNITY_EDITOR
 
+using System;
 using System.IO;
 using System.Text.RegularExpressions;
 using UnityEditor;
@@ -7,186 +8,159 @@ using UnityEngine;
 
 namespace MGKit.Editor
 {
+    /// <summary>把 <see cref="LoadingPageConfig"/> 应用到微信小游戏模板（game.js 与 Logo）。</summary>
     public static class WeChatLoadingPagePatchTool
     {
-        private const string SourceLogoPath = "Assets/WebGLTemplates/WYMinigame2022/TemplateData/logo-256.png";
         private const string TargetLogoPath = "Assets/WX-WASM-SDK-V2/Runtime/wechat-default/images/unity_logo.png";
         private const string GameJsPath = "Assets/WX-WASM-SDK-V2/Runtime/wechat-default/game.js";
 
-        // textConfig.style
-        private const int TextStyleBottom = 75;
-        private const int TextStyleHeight = 24;
-        private const int TextStyleWidth = 240;
-        private const int TextStyleLineHeight = 24;
-        private const string TextStyleColor = "#ffffff";
-        private const int TextStyleFontSize = 12;
-
-        // barConfig.style
-        private const int BarStyleWidth = 240;
-        private const int BarStyleHeight = 24;
-        private const int BarStylePadding = 2;
-        private const int BarStyleBottom = 75;
-        private const string BarStyleBackgroundColor = "#7D56F4";
-
-        // iconConfig.style
-        private const int ProjectIconDisplayWidth = 32;
-        private const int ProjectIconDisplayHeight = 32;
-        private const int ProjectIconDisplayBottom = 42;
+        private const string PlaceholderOrNumber = @"(?:\$[A-Z0-9_]+|\d+)";
 
         private static readonly Regex TextStyleRegex = new Regex(
-            @"(// 文字样式\s*\n\s*style:\s*\{\s*)bottom:\s*\d+,\s*height:\s*\d+,\s*width:\s*\d+,\s*lineHeight:\s*\d+,\s*color:\s*'[^']*',\s*fontSize:\s*\d+,",
+            $@"(// 文字样式\s*\n\s*style:\s*\{{\s*)bottom:\s*{PlaceholderOrNumber},\s*height:\s*{PlaceholderOrNumber},\s*width:\s*{PlaceholderOrNumber},\s*lineHeight:\s*{PlaceholderOrNumber},\s*color:\s*'[^']*',\s*fontSize:\s*\d+,",
             RegexOptions.Singleline);
 
         private static readonly Regex BarStyleRegex = new Regex(
-            @"(barConfig:\s*\{\s*style:\s*\{\s*)width:\s*\d+,\s*height:\s*\d+,\s*padding:\s*\d+,\s*bottom:\s*\d+,\s*backgroundColor:\s*'[^']*',",
+            $@"(barConfig:\s*\{{\s*style:\s*\{{\s*)width:\s*{PlaceholderOrNumber},\s*height:\s*{PlaceholderOrNumber},\s*padding:\s*{PlaceholderOrNumber},\s*bottom:\s*{PlaceholderOrNumber},\s*backgroundColor:\s*'[^']*',",
             RegexOptions.Singleline);
 
         private static readonly Regex IconStyleRegex = new Regex(
-            @"(iconConfig:\s*\{\s*visible:\s*true,\s*style:\s*\{\s*)width:\s*\d+,\s*height:\s*\d+,\s*bottom:\s*\d+,",
+            $@"(iconConfig:\s*\{{\s*visible:\s*true,\s*style:\s*\{{\s*)width:\s*{PlaceholderOrNumber},\s*height:\s*{PlaceholderOrNumber},\s*bottom:\s*{PlaceholderOrNumber},",
             RegexOptions.Singleline);
 
-        [MenuItem(MGKitEditorPaths.LoadingPageMenu + "微信小游戏", false, 11)]
-        public static void ApplyLoadingPageConfig()
+        private static readonly Regex FirstStartTextRegex = new Regex(@"firstStartText:\s*'[^']*'");
+        private static readonly Regex InitTextRegex = new Regex(@"initText:\s*'[^']*'");
+        private static readonly Regex CompleteTextRegex = new Regex(@"completeText:\s*'[^']*'");
+
+        public static bool TryApply(LoadingPageConfig config, out string error)
         {
-            if (!File.Exists(ToFullPath(SourceLogoPath)))
+            error = null;
+
+            string sourceLogo = config.ResolveLogoAssetPath();
+            if (!File.Exists(ToFullPath(sourceLogo)))
             {
-                EditorUtility.DisplayDialog("微信小游戏加载页配置", $"源Logo不存在：\n{SourceLogoPath}", "确定");
-                return;
+                error = $"源 Logo 不存在：{sourceLogo}";
+                return false;
             }
 
             if (!File.Exists(ToFullPath(TargetLogoPath)))
             {
-                EditorUtility.DisplayDialog("微信小游戏加载页配置", $"目标Logo不存在：\n{TargetLogoPath}", "确定");
-                return;
+                error = $"目标 Logo 不存在：{TargetLogoPath}";
+                return false;
             }
 
             if (!File.Exists(ToFullPath(GameJsPath)))
             {
-                EditorUtility.DisplayDialog("微信小游戏加载页配置", $"game.js不存在：\n{GameJsPath}", "确定");
-                return;
-            }
-
-            if (!UpdateGameJsConfig())
-                return;
-
-            File.Copy(ToFullPath(SourceLogoPath), ToFullPath(TargetLogoPath), true);
-
-            AssetDatabase.ImportAsset(TargetLogoPath);
-            AssetDatabase.ImportAsset(GameJsPath);
-            AssetDatabase.Refresh();
-
-            Debug.Log(
-                $"[MiniGame] 已应用微信小游戏加载页配置。文字/进度条 bottom={TextStyleBottom}，" +
-                $"icon {ProjectIconDisplayWidth}x{ProjectIconDisplayHeight} bottom={ProjectIconDisplayBottom}。");
-            EditorUtility.DisplayDialog(
-                "微信小游戏加载页配置",
-                $"已完成 Logo、文案与加载页样式更新。\nicon：{ProjectIconDisplayWidth}×{ProjectIconDisplayHeight}，bottom {ProjectIconDisplayBottom}",
-                "确定");
-        }
-
-        private static bool UpdateGameJsConfig()
-        {
-            var gameJsFullPath = ToFullPath(GameJsPath);
-            var content = File.ReadAllText(gameJsFullPath);
-            var updated = content;
-
-            if (!TryPatchTextStyle(ref updated))
-                return false;
-
-            if (!TryPatchBarStyle(ref updated))
-                return false;
-
-            if (!TryPatchIconStyle(ref updated))
-                return false;
-
-            var ok = ReplaceTextConfigValue(ref updated,
-                "firstStartText: '首次加载请耐心等待'",
-                "firstStartText: '加载游戏中，请耐心等待！'");
-            ok &= ReplaceTextConfigValue(ref updated,
-                "initText: '初始化中'",
-                "initText: '快好了'");
-            ok &= ReplaceTextConfigValue(ref updated,
-                "completeText: '开始游戏'",
-                "completeText: '开始游戏，祝你玩的开心！'");
-
-            if (!ok)
-            {
-                EditorUtility.DisplayDialog(
-                    "微信小游戏加载页配置",
-                    "game.js 中的目标文案未完全匹配，请检查 WX SDK 模板是否已变更。",
-                    "确定");
+                error = $"game.js 不存在：{GameJsPath}";
                 return false;
             }
+
+            string gameJsFullPath = ToFullPath(GameJsPath);
+            string content = File.ReadAllText(gameJsFullPath);
+            string updated = content;
+
+            if (!TryPatchTextStyle(ref updated, config, out error))
+                return false;
+
+            if (!TryPatchBarStyle(ref updated, config, out error))
+                return false;
+
+            if (!TryPatchIconStyle(ref updated, config, out error))
+                return false;
+
+            if (!TryPatchTexts(ref updated, config, out error))
+                return false;
 
             if (updated != content)
                 File.WriteAllText(gameJsFullPath, updated);
 
+            CopyLogoIfNeeded(sourceLogo, TargetLogoPath);
+
+            AssetDatabase.ImportAsset(TargetLogoPath);
+            AssetDatabase.ImportAsset(GameJsPath);
+            AssetDatabase.Refresh();
             return true;
         }
 
-        private static bool TryPatchTextStyle(ref string content)
+        private static bool TryPatchTextStyle(ref string content, LoadingPageConfig config, out string error)
         {
+            error = null;
             var match = TextStyleRegex.Match(content);
             if (!match.Success)
             {
-                EditorUtility.DisplayDialog(
-                    "微信小游戏加载页配置",
-                    "game.js 中未找到 textConfig 文字样式块，请检查 WX SDK 模板是否已变更。",
-                    "确定");
+                error = "game.js 中未找到 textConfig 文字样式块，请检查 WX SDK 模板是否已变更。";
                 return false;
             }
 
             var replacement =
-                $"{match.Groups[1].Value}bottom: {TextStyleBottom},\n                        height: {TextStyleHeight},\n                        width: {TextStyleWidth},\n                        lineHeight: {TextStyleLineHeight},\n                        color: '{TextStyleColor}',\n                        fontSize: {TextStyleFontSize},";
+                $"{match.Groups[1].Value}bottom: {config.textBottom},\n                        height: {config.textHeight},\n                        width: {config.textWidth},\n                        lineHeight: {config.textLineHeight},\n                        color: '{config.TextColorHex}',\n                        fontSize: {config.textFontSize},";
             content = TextStyleRegex.Replace(content, replacement, 1);
             return true;
         }
 
-        private static bool TryPatchBarStyle(ref string content)
+        private static bool TryPatchBarStyle(ref string content, LoadingPageConfig config, out string error)
         {
+            error = null;
             var match = BarStyleRegex.Match(content);
             if (!match.Success)
             {
-                EditorUtility.DisplayDialog(
-                    "微信小游戏加载页配置",
-                    "game.js 中未找到 barConfig 进度条样式块，请检查 WX SDK 模板是否已变更。",
-                    "确定");
+                error = "game.js 中未找到 barConfig 进度条样式块，请检查 WX SDK 模板是否已变更。";
                 return false;
             }
 
             var replacement =
-                $"{match.Groups[1].Value}width: {BarStyleWidth},\n                        height: {BarStyleHeight},\n                        padding: {BarStylePadding},\n                        bottom: {BarStyleBottom},\n                        backgroundColor: '{BarStyleBackgroundColor}',";
+                $"{match.Groups[1].Value}width: {config.barWidth},\n                        height: {config.barHeight},\n                        padding: {config.barPadding},\n                        bottom: {config.barBottom},\n                        backgroundColor: '{config.BarColorHex}',";
             content = BarStyleRegex.Replace(content, replacement, 1);
             return true;
         }
 
-        private static bool TryPatchIconStyle(ref string content)
+        private static bool TryPatchIconStyle(ref string content, LoadingPageConfig config, out string error)
         {
+            error = null;
             var match = IconStyleRegex.Match(content);
             if (!match.Success)
             {
-                EditorUtility.DisplayDialog(
-                    "微信小游戏加载页配置",
-                    "game.js 中未找到 iconConfig.style 配置，请检查 WX SDK 模板是否已变更。",
-                    "确定");
+                error = "game.js 中未找到 iconConfig.style 配置，请检查 WX SDK 模板是否已变更。";
                 return false;
             }
 
             var replacement =
-                $"{match.Groups[1].Value}width: {ProjectIconDisplayWidth},\n                        height: {ProjectIconDisplayHeight},\n                        bottom: {ProjectIconDisplayBottom},";
+                $"{match.Groups[1].Value}width: {config.iconWidth},\n                        height: {config.iconHeight},\n                        bottom: {config.iconBottom},";
             content = IconStyleRegex.Replace(content, replacement, 1);
             return true;
         }
 
-        private static bool ReplaceTextConfigValue(ref string content, string oldValue, string newValue)
+        private static bool TryPatchTexts(ref string content, LoadingPageConfig config, out string error)
         {
-            if (content.Contains(oldValue))
+            error = null;
+            if (!FirstStartTextRegex.IsMatch(content)
+                || !InitTextRegex.IsMatch(content)
+                || !CompleteTextRegex.IsMatch(content))
             {
-                content = content.Replace(oldValue, newValue);
-                return true;
+                error = "game.js 中的目标文案未完全匹配，请检查 WX SDK 模板是否已变更。";
+                return false;
             }
 
-            return content.Contains(newValue);
+            content = FirstStartTextRegex.Replace(content,
+                _ => "firstStartText: '" + EscapeJs(config.firstStartText) + "'");
+            content = InitTextRegex.Replace(content,
+                _ => "initText: '" + EscapeJs(config.initText) + "'");
+            content = CompleteTextRegex.Replace(content,
+                _ => "completeText: '" + EscapeJs(config.completeText) + "'");
+            return true;
+        }
+
+        private static string EscapeJs(string value) =>
+            (value ?? string.Empty).Replace("\\", "\\\\").Replace("'", "\\'");
+
+        private static void CopyLogoIfNeeded(string sourceAssetPath, string targetAssetPath)
+        {
+            string source = Path.GetFullPath(ToFullPath(sourceAssetPath));
+            string target = Path.GetFullPath(ToFullPath(targetAssetPath));
+            if (string.Equals(source, target, StringComparison.OrdinalIgnoreCase))
+                return;
+
+            File.Copy(source, target, true);
         }
 
         private static string ToFullPath(string assetPath)
