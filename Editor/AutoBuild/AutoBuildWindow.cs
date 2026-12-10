@@ -8,10 +8,10 @@ namespace MGKit.Editor.AutoBuild
         private int selectedPlatformIndex = 0;
         private readonly string[] platforms = { "WeChat", "Douyin", "Android", "iOS", "WebGL", "CrazyGames" };
 
-        [MenuItem("Tools/自动构建/构建配置面板", priority = 100)]
+        [MenuItem(MGKitEditorPaths.AutoBuildMenu + "GitHub Action 自动构建配置面板", priority = 100)]
         public static void ShowWindow()
         {
-            var window = GetWindow<AutoBuildWindow>("自动构建配置");
+            var window = GetWindow<AutoBuildWindow>("GitHub Action 自动构建配置");
             window.minSize = new Vector2(400, 300);
             window.Show();
         }
