@@ -46,14 +46,11 @@ namespace MGKit.Editor
         private static string[] _options;
         private static int _currentIndex = -1;
 
+#if UNITY_ADDRESSABLES
         private static AddressablesProviderMode? _pendingProviderMode;
         private static bool _compilationFinishedSubscribed;
         private static bool _delayCallScheduled;
-
-        const string TTAssetBundleProviderTypeName =
-            "UnityEngine.ResourceManagement.ResourceProviders.TTAssetBundleProvider, MiniGameKit.Runtime.Addressables.Douyin";
-        const string TTBundledAssetProviderTypeName =
-            "UnityEngine.ResourceManagement.ResourceProviders.TTBundledAssetProvider, MiniGameKit.Runtime.Addressables.Douyin";
+#endif
 
         static PlatformSwitchTool()
         {
@@ -349,7 +346,9 @@ namespace MGKit.Editor
                             EditorUserBuildSettings.SwitchActiveBuildTarget(config.BuildGroup, config.BuildTarget);
                         UpdateMacros(config.BuildGroup, "");
                         AssetDatabase.Refresh();
+#if UNITY_ADDRESSABLES
                         ScheduleApplyAddressablesProviders(AddressablesProviderMode.Default);
+#endif
 
                         DouyinSdkBootstrap.PromptManualInstallAndOpenBgdt();
                         Debug.LogWarning(
@@ -374,7 +373,12 @@ namespace MGKit.Editor
                 EditorUtility.DisplayProgressBar("Platform Switcher", "正在刷新 AssetDatabase...", 0.9f);
                 AssetDatabase.Refresh();
 
-                ScheduleApplyAddressablesProviders(ResolveProviderMode(config));
+#if UNITY_ADDRESSABLES
+                // 切换平台时同步把 Addressables 分组切到该平台对应的 Provider；
+                // 项目未启用 Addressables 时 ScheduleApplyAddressablesProviders 内部会直接跳过。
+                ScheduleApplyAddressablesProviders(
+                    AddressablesPlatformProvider.ResolveMode(config.Platform));
+#endif
 
                 completed = true;
                 return true;
@@ -617,18 +621,15 @@ namespace MGKit.Editor
             return false;
         }
 
-        static AddressablesProviderMode ResolveProviderMode(PlatformConfig config)
-        {
-            if (config.Platform == MiniGamePlatform.WeChatMiniGame)
-                return AddressablesProviderMode.WeChat;
-            if (config.Platform == MiniGamePlatform.DouyinMiniGame
-                && DouyinSdkBootstrap.IsStarkSdkReady(PROJ_ROOT))
-                return AddressablesProviderMode.Douyin;
-            return AddressablesProviderMode.Default;
-        }
-
+#if UNITY_ADDRESSABLES
         static void ScheduleApplyAddressablesProviders(AddressablesProviderMode mode)
         {
+            if (!AddressablesPlatformProvider.IsEnabled)
+            {
+                Debug.Log("[PlatformSwitchTool] 当前项目未启用 Addressables，跳过 Provider 自动切换。");
+                return;
+            }
+
             _pendingProviderMode = mode;
 
             if (EditorApplication.isCompiling)
@@ -710,7 +711,8 @@ namespace MGKit.Editor
             var mode = _pendingProviderMode.Value;
             _pendingProviderMode = null;
 
-            if (mode == AddressablesProviderMode.Douyin && !AreDouyinProviderTypesReady())
+            if (mode == AddressablesProviderMode.Douyin
+                && !AddressablesWeChatBuildMenu.AreDouyinProviderTypesAvailable())
             {
                 Debug.LogWarning(
                     "[PlatformSwitchTool] Addressables Provider 自动切换失败（抖音 TT 类型编译后仍不可用，mode=Douyin）。");
@@ -729,6 +731,7 @@ namespace MGKit.Editor
 
             SafeApplyAddressablesProviders(mode);
         }
+#endif
 
         private static void EnsureWeChatTemplateForSwitch()
         {
@@ -745,17 +748,12 @@ namespace MGKit.Editor
             }
         }
 
-        static bool AreDouyinProviderTypesReady()
-        {
-            return Type.GetType(TTAssetBundleProviderTypeName) != null
-                && Type.GetType(TTBundledAssetProviderTypeName) != null;
-        }
-
+#if UNITY_ADDRESSABLES
         static void SafeApplyAddressablesProviders(AddressablesProviderMode mode)
         {
             try
             {
-                if (!AddressablesWeChatBuildMenu.ApplyProviders(mode))
+                if (!AddressablesPlatformProvider.TryApply(mode, "平台切换"))
                 {
                     Debug.LogWarning(
                         $"[PlatformSwitchTool] Addressables Provider 自动切换失败（mode={mode}，不影响平台切换）。");
@@ -767,6 +765,7 @@ namespace MGKit.Editor
                     $"[PlatformSwitchTool] Addressables Provider 自动切换失败（mode={mode}，不影响平台切换）: {ex.Message}");
             }
         }
+#endif
 
         private static void UpdateMacros(BuildTargetGroup group, string targetMacro)
         {
