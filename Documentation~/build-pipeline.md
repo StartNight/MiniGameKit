@@ -23,8 +23,7 @@
 
 ```csharp
 var config = BuildConfig.Create(BuildPlatform.WeChatMiniGame);
-config.BuildAddressables = true;
-config.UseWeChatProvider = true;      // 微信默认为 true
+config.BuildAddressables = true;      // 构建时按平台自动切换 Addressables Provider
 config.ApplyWebGLOptimizations = true;
 config.SwitchBuildTarget = true;
 config.DevelopmentBuild = false;
@@ -52,7 +51,12 @@ config.OutputPath = "";               // 空则用 DefaultOutputDir
 
 1. 写入/还原平台 Scripting Define Symbols  
 2. （可选）切换 Active Build Target  
-3. （可选）切换 Addressables Provider 并 `BuildPlayerContent`  
+3. （可选）按平台切换 Addressables Provider 并 `BuildPlayerContent`  
+   - 微信 → `WXAssetBundleProvider` / `WXBundledAssetProvider`
+   - 抖音 → `TTAssetBundleProvider` / `TTBundledAssetProvider`
+   - WebGL / Android / iOS → Unity 默认 Provider
+   - 项目未启用 Addressables（无 `AddressableAssetSettings`）时跳过
+   - 构建结束由 `BuildEnvironmentScope` 还原工程原有的 Provider 配置
 4. （WebGL）`WebGLCiBuild.ApplyReleaseSizeOptimizations()`  
 5. `BuildPipeline.BuildPlayer`  
 6. 还原宏定义  

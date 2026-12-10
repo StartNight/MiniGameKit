@@ -37,9 +37,12 @@ Editor 菜单根路径：`Tools/Minigame/构建/Addressables/`
 
 ## 3. 与构建管线集成
 
-- `MiniGameBuildPipeline` 在 `BuildAddressables == true` 时调用 `AddressablesWeChatBuildMenu.ApplyProviders` 与 `BuildAddressablesContent()`。  
-- 微信平台构建强制 `UseWeChatProvider = true`。  
-- `MiniGameBuildWindow` 中微信平台会禁用「使用微信 Provider」开关（始终为 true），并提示完整构建走 `RunWeChatBuild`。
+- `MiniGameBuildPipeline` 在 `BuildAddressables == true` 时按 `BuildConfig.Platform` 自动切换 Provider，再调用 `BuildAddressablesContent()`：
+  - 微信 → WX 系列；抖音 → TT 系列；WebGL / Android / iOS → Unity 默认。
+  - 搭建/构建前若工程未启用 Addressables（无 `AddressableAssetSettings`），自动跳过。
+  - 构建结束由 `BuildEnvironmentScope` 还原工程原有 Provider 配置。
+- `PlatformSwitchTool` 切换平台时也会把分组切到目标平台 Provider（具备编译期宏后异步执行）。
+- `MiniGameBuildWindow` 不再提供「使用微信 Provider」开关，Provider 由所选平台决定。
 
 ---
 
