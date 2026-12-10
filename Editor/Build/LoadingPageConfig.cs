@@ -34,7 +34,7 @@ namespace MGKit.Editor
         public int textFontSize = 12;
 
         [Header("进度条样式")]
-        public Color barColor = new Color(0.49f, 0.34f, 0.96f, 1f); // #7D56F4
+        public Color barColor = new Color(125f / 255f, 86f / 255f, 244f / 255f, 1f); // #7D56F4
         public int barWidth = 240;
         public int barHeight = 24;
         public int barPadding = 2;
@@ -45,7 +45,8 @@ namespace MGKit.Editor
         public int iconHeight = 32;
         public int iconBottom = 42;
 
-        public string TextColorHex => "#" + ColorUtility.ToHtmlStringRGB(textColor);
+        // 小游戏模板中文字色为小写、进度条色为大写，保持与模板一致避免无意义 diff。
+        public string TextColorHex => "#" + ColorUtility.ToHtmlStringRGB(textColor).ToLowerInvariant();
         public string BarColorHex => "#" + ColorUtility.ToHtmlStringRGB(barColor);
 
         /// <summary>返回 Logo 的资源路径：未指定时回退到默认 Logo。</summary>
@@ -92,7 +93,7 @@ namespace MGKit.Editor
             textLineHeight = 24;
             textFontSize = 12;
 
-            barColor = new Color(0.49f, 0.34f, 0.96f, 1f);
+            barColor = new Color(125f / 255f, 86f / 255f, 244f / 255f, 1f);
             barWidth = 240;
             barHeight = 24;
             barPadding = 2;
