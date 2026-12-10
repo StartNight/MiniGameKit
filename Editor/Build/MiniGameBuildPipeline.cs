@@ -29,7 +29,6 @@ namespace MGKit.Editor
     public class BuildConfig
     {
         public MiniGamePlatform Platform = MiniGamePlatform.WebGL;
-        public bool UseWeChatProvider = false;
         public bool ApplyWebGLOptimizations = false;
         public bool BuildAddressables = false;
         public bool SwitchBuildTarget = true;
@@ -46,7 +45,6 @@ namespace MGKit.Editor
             switch (platform)
             {
                 case MiniGamePlatform.WeChatMiniGame:
-                    config.UseWeChatProvider = true;
                     // 勿默认开启：ApplyReleaseSizeOptimizations 会关闭 debugSymbolMode，导致微信 preprocessSymbols 失败
                     config.ApplyWebGLOptimizations = false;
                     config.DefaultOutputDir = "build/WeChatMiniGame";
@@ -55,14 +53,12 @@ namespace MGKit.Editor
 #endif
                     break;
                 case MiniGamePlatform.DouyinMiniGame:
-                    config.UseWeChatProvider = false;
                     config.DefaultOutputDir = "build/DouyinMiniGame";
 #if UNITY_ADDRESSABLES
                     config.BuildAddressables = true;
 #endif
                     break;
                 case MiniGamePlatform.WebGL:
-                    config.UseWeChatProvider = false;
                     config.ApplyWebGLOptimizations = true;
                     config.DefaultOutputDir = "build/WebGL";
 #if UNITY_ADDRESSABLES
@@ -168,12 +164,14 @@ namespace MGKit.Editor
                 }
 
 #if UNITY_ADDRESSABLES
-                OnProgress?.Invoke(0.2f, "切换Addressables Provider...");
+                var providerMode = AddressablesPlatformProvider.ResolveMode(config.Platform);
+                OnProgress?.Invoke(0.2f,
+                    $"切换 Addressables 为{AddressablesPlatformProvider.GetModeLabel(providerMode)} Provider...");
                 if (config.BuildAddressables)
                 {
-                    if (!AddressablesWeChatBuildMenu.ApplyProviders(weChat: config.UseWeChatProvider))
+                    if (!AddressablesPlatformProvider.TryApply(config.Platform, $"{label} 构建"))
                     {
-                        LogError("切换Addressables Provider失败");
+                        LogError("切换 Addressables Provider 失败");
                         return null;
                     }
 
@@ -281,7 +279,7 @@ namespace MGKit.Editor
                 if (config.BuildAddressables)
                 {
                     OnProgress?.Invoke(0.1f, "切换 Addressables 为微信 Provider...");
-                    if (!AddressablesWeChatBuildMenu.ApplyProviders(weChat: true))
+                    if (!AddressablesPlatformProvider.TryApply(MiniGamePlatform.WeChatMiniGame, "微信构建"))
                     {
                         LogError("切换 Addressables Provider 失败");
                         return false;
@@ -360,9 +358,15 @@ namespace MGKit.Editor
 #if UNITY_ADDRESSABLES
                 if (config.BuildAddressables)
                 {
-                    // 尊重工程当前的 Addressables Provider 配置（抖音应为 TT Provider），
-                    // 不再强制切回 Unity 默认 Provider，避免覆盖使用者的分组设置。
-                    OnProgress?.Invoke(0.15f, "构建 Addressables 内容（使用工程当前 Provider）...");
+                    // 构建期按平台切换到 TT Provider，构建结束由 BuildEnvironmentScope 还原工程原配置。
+                    OnProgress?.Invoke(0.15f, "切换 Addressables 为抖音 Provider...");
+                    if (!AddressablesPlatformProvider.TryApply(MiniGamePlatform.DouyinMiniGame, "抖音构建"))
+                    {
+                        LogError("切换 Addressables Provider 失败（抖音 TT Provider 不可用）");
+                        return false;
+                    }
+
+                    OnProgress?.Invoke(0.2f, "构建 Addressables 内容...");
                     if (!AddressablesWeChatBuildMenu.BuildAddressablesContent())
                     {
                         LogError("Addressables 构建失败");

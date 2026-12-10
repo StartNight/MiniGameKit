@@ -25,7 +25,6 @@ namespace MGKit.Editor
     public class MiniGameBuildWindow : EditorWindow
     {
         private MiniGamePlatform _platform = MiniGamePlatform.WebGL;
-        private bool _useWeChatProvider = false;
         private bool _applyWebGLOptimizations = true;
         private bool _buildAddressables = false;
         private bool _switchBuildTarget = true;
@@ -111,31 +110,16 @@ namespace MGKit.Editor
 
             _buildAddressables = EditorGUILayout.Toggle("构建 Addressables", _buildAddressables);
 
-            if (_platform == MiniGamePlatform.WeChatMiniGame)
-            {
-                EditorGUI.BeginDisabledGroup(true);
-                EditorGUILayout.Toggle("使用微信 Provider", true);
-                EditorGUI.EndDisabledGroup();
-                EditorGUILayout.HelpBox(
-                    "微信小游戏「开始构建」等同于插件「生成并转换」，将自动强制使用 WXAssetBundleProvider + WXBundledAssetProvider。\n" +
-                    "「使用微信 Provider」选项仅影响「仅构建 Addressables」和「仅切换 Provider」操作。",
-                    MessageType.Info);
-            }
-            else
-            {
-                EditorGUI.BeginDisabledGroup(!_buildAddressables);
-                _useWeChatProvider = EditorGUILayout.Toggle("使用微信 Provider", _useWeChatProvider);
-                EditorGUI.EndDisabledGroup();
-
-                if (_useWeChatProvider)
-                {
-                    EditorGUILayout.HelpBox("将使用 WXAssetBundleProvider + WXBundledAssetProvider", MessageType.Info);
-                }
-                else
-                {
-                    EditorGUILayout.HelpBox("将使用 Unity 默认 AssetBundleProvider + BundledAssetProvider", MessageType.Info);
-                }
-            }
+#if UNITY_ADDRESSABLES
+            var providerMode = AddressablesPlatformProvider.ResolveMode(_platform);
+            EditorGUILayout.HelpBox(
+                $"构建时自动切换为{AddressablesPlatformProvider.GetModeLabel(providerMode)} Provider" +
+                "（微信 → WX 系列，抖音 → TT 系列，其它平台 → Unity 默认）；\n" +
+                "构建结束自动还原工程原有 Provider 配置。",
+                MessageType.Info);
+#else
+            EditorGUILayout.HelpBox("未安装 Addressables，构建时将跳过资源包流程。", MessageType.Info);
+#endif
 
             EditorGUI.indentLevel--;
         }
@@ -297,7 +281,6 @@ namespace MGKit.Editor
         private void ApplyPlatformDefaults()
         {
             var config = BuildConfig.Create(_platform);
-            _useWeChatProvider = config.UseWeChatProvider;
             _applyWebGLOptimizations = config.ApplyWebGLOptimizations;
             _outputPath = "";
         }
@@ -305,7 +288,6 @@ namespace MGKit.Editor
         private BuildConfig CreateBuildConfig()
         {
             var config = BuildConfig.Create(_platform);
-            config.UseWeChatProvider = _useWeChatProvider;
             config.ApplyWebGLOptimizations = _applyWebGLOptimizations;
             config.BuildAddressables = _buildAddressables;
             config.SwitchBuildTarget = _switchBuildTarget;
@@ -355,7 +337,7 @@ namespace MGKit.Editor
             _buildLog = "";
             AppendLog("===== 仅构建 Addressables =====");
 
-            if (!AddressablesWeChatBuildMenu.ApplyProviders(weChat: _useWeChatProvider))
+            if (!AddressablesPlatformProvider.TryApply(_platform, "仅构建 Addressables"))
             {
                 AppendLog("[ERROR] 切换Provider失败");
                 return;
@@ -375,12 +357,13 @@ namespace MGKit.Editor
         private void SwitchProviderOnly()
         {
             _buildLog = "";
-            var mode = _useWeChatProvider ? "微信" : "默认";
-            AppendLog($"切换到{mode}Provider...");
+            var mode = AddressablesPlatformProvider.ResolveMode(_platform);
+            string modeLabel = AddressablesPlatformProvider.GetModeLabel(mode);
+            AppendLog($"切换到{modeLabel} Provider...");
 
-            if (AddressablesWeChatBuildMenu.ApplyProviders(weChat: _useWeChatProvider))
+            if (AddressablesPlatformProvider.TryApply(mode, "仅切换 Provider"))
             {
-                AppendLog($"已切换为{mode}Provider");
+                AppendLog($"已切换为{modeLabel} Provider");
             }
             else
             {
