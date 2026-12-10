@@ -24,7 +24,8 @@ namespace MGKit.Editor
         private static readonly string[] PrefabNames =
         {
             "SidebarButton.prefab",
-            "SidebarWindow.prefab"
+            "SidebarWindow.prefab",
+            "SidebarRewardTip.prefab"
         };
 
         /// <summary>按目标平台复制或移除项目内的侧边栏资源。</summary>
