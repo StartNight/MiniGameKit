@@ -131,10 +131,12 @@ public class Singleton<T> : MonoBehaviour where T : Singleton<T>
 
 场景中只需挂 `MGKit.SidebarUI` 脚本（**`Tools/Minigame/一键添加抖音侧边栏`** 会创建一个空的 `SidebarUI` 对象并挂上脚本）。按键与窗口都在运行时按需用 `Resources.Load` 加载：
 
-| 资源 | Resources 路径 | 说明 |
-|------|----------------|------|
-| 按键预制体 | `MiniGameKit/Sidebar/SidebarButton` | 浮动入口按键 |
-| 窗口预制体 | `MiniGameKit/Sidebar/SidebarWindow` | 侧边栏说明窗口，根节点挂 `SidebarWindow` 声明按钮引用 |
+| 资源 | Resources 路径 | 包内副本 |
+|------|----------------|----------|
+| 按键预制体 | `MiniGameKit/Sidebar/SidebarButton` | `Runtime/UI/Sidebar/Prefabs/SidebarButton.prefab` |
+| 窗口预制体 | `MiniGameKit/Sidebar/SidebarWindow` | `Runtime/UI/Sidebar/Prefabs/SidebarWindow.prefab` |
+
+包内只保存预制体副本。切换到抖音平台（或构建抖音包）时，`SidebarResourceSync` 会把两个预制体复制到项目 `Assets/Resources/MiniGameKit/Sidebar`；切换到其它平台时删除该目录，避免资源进入无关平台的包体。
 
 `SidebarUI` 字段：
 

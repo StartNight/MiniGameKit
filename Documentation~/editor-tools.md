@@ -41,7 +41,18 @@
 | 菜单 | 类 | 说明 |
 |------|-----|------|
 | `Tools/Minigame/UI/Text 转 TextMeshPro` | `TextToTextMeshProConverterWindow` | 批量将 Prefab 内 `UnityEngine.UI.Text` 换为 `TextMeshProUGUI`，尽量保留布局与引用 |
-| `Tools/Minigame/一键添加抖音侧边栏` | `SidebarQuickAddMenu` | 在当前场景创建一个空 `SidebarUI` 对象并挂 `SidebarUI` 脚本（**不放置任何预制体**）；运行时再按需 `Resources.Load` 按键与窗口。支持 Undo；当前场景已有则选中并提示。Play Mode 下禁用 |
+| `Tools/Minigame/一键添加抖音侧边栏` | `SidebarQuickAddMenu` | 在当前场景创建一个空 `SidebarUI` 对象并挂 `SidebarUI` 脚本（**不放置任何预制体**）；运行时再按需 `Resources.Load` 按键与窗口。会按当前宏同步侧边栏资源。支持 Undo；当前场景已有则选中并提示。Play Mode 下禁用 |
+
+### 侧边栏资源同步
+
+预制体只在包内保存副本（`Runtime/UI/Sidebar/Prefabs`），由 `SidebarResourceSync` 按平台复制到项目 Resources：
+
+| 时机 | 行为 |
+|------|------|
+| 切换到抖音平台 / 构建抖音小游戏 | 复制 `SidebarButton.prefab`、`SidebarWindow.prefab` 到 `Assets/Resources/MiniGameKit/Sidebar` |
+| 切换到其它平台 / 构建其它平台 | 删除 `Assets/Resources/MiniGameKit/Sidebar`，避免资源打进无关包体 |
+| 执行「一键添加抖音侧边栏」 | 按当前 `DOUYINMINIGAME` 宏执行上述同步 |
+| 打开工程 / 域重载后 | 按当前 `DOUYINMINIGAME` 宏自动校正；内容一致时不重写，保持 GUID 稳定 |
 
 ---
 

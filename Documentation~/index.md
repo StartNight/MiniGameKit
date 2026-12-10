@@ -29,8 +29,7 @@ Packages/MiniGameKit/
 │   ├── MiniGameKit.cs          # 平台 API 门面（广告委托 AdManager）
 │   ├── Utils/                  # Singleton、MiniGameInit、SkipUnityLogo
 │   ├── Ad/                     # 广告系统（见 ad-system.md）
-│   ├── UI/Sidebar/             # 抖音侧边栏脚本（按键/窗口预制体在 Resources）
-│   ├── Resources/MiniGameKit/  # 运行时按需加载资源（侧边栏按键与窗口）
+│   ├── UI/Sidebar/             # 抖音侧边栏脚本与预制体副本（切平台时同步到项目 Resources）
 │   └── Addressables/           # 微信 AB Provider（独立 asmdef）
 ├── Editor/                     # MiniGameKit.Editor（仅 Editor）
 │   ├── Core/                   # 路径配置、I2 反射工具、文件头处理
