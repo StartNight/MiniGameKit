@@ -173,6 +173,13 @@ namespace MGKit.Editor
         public static bool ApplyProviders(bool weChat) =>
             ApplyProviders(weChat ? AddressablesProviderMode.WeChat : AddressablesProviderMode.Default);
 
+        /// <summary>抖音 TT Provider 类型是否已编译可用（需 DOUYINMINIGAME 宏与 StarkSDK）。</summary>
+        public static bool AreDouyinProviderTypesAvailable()
+        {
+            return Type.GetType(TTAssetBundleProviderTypeName) != null
+                && Type.GetType(TTBundledAssetProviderTypeName) != null;
+        }
+
         /// <returns>是否成功（找不到 Settings 或 Provider 类型不可用时返回 false）。</returns>
         public static bool ApplyProviders(AddressablesProviderMode mode)
         {
