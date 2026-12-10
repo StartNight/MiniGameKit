@@ -360,14 +360,9 @@ namespace MGKit.Editor
 #if UNITY_ADDRESSABLES
                 if (config.BuildAddressables)
                 {
-                    OnProgress?.Invoke(0.15f, "Addressables 使用 Unity 默认 Provider...");
-                    if (!AddressablesWeChatBuildMenu.ApplyProviders(weChat: false))
-                    {
-                        LogError("切换 Addressables Provider 失败");
-                        return false;
-                    }
-
-                    OnProgress?.Invoke(0.3f, "构建 Addressables 内容...");
+                    // 尊重工程当前的 Addressables Provider 配置（抖音应为 TT Provider），
+                    // 不再强制切回 Unity 默认 Provider，避免覆盖使用者的分组设置。
+                    OnProgress?.Invoke(0.15f, "构建 Addressables 内容（使用工程当前 Provider）...");
                     if (!AddressablesWeChatBuildMenu.BuildAddressablesContent())
                     {
                         LogError("Addressables 构建失败");
