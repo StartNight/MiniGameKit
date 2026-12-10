@@ -49,7 +49,7 @@
 
 | 时机 | 行为 |
 |------|------|
-| 切换到抖音平台 / 构建抖音小游戏 | 复制 `SidebarButton.prefab`、`SidebarWindow.prefab` 到 `Assets/Resources/MiniGameKit/Sidebar` |
+| 切换到抖音平台 / 构建抖音小游戏 | 复制 `SidebarButton.prefab`、`SidebarWindow.prefab`、`SidebarRewardTip.prefab` 到 `Assets/Resources/MiniGameKit/Sidebar` |
 | 切换到其它平台 / 构建其它平台 | 删除 `Assets/Resources/MiniGameKit/Sidebar`，避免资源打进无关包体 |
 | 首次升级到新路径 | 自动把旧的 `Assets/Resources/MGKit` 内容合并到 `Assets/Resources/MiniGameKit` |
 | 执行「一键添加抖音侧边栏」 | 按当前 `DOUYINMINIGAME` 宏执行上述同步 |

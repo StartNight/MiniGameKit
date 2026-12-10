@@ -135,14 +135,15 @@ public class Singleton<T> : MonoBehaviour where T : Singleton<T>
 |------|----------------|----------|
 | 按键预制体 | `MiniGameKit/Sidebar/SidebarButton` | `Runtime/UI/Sidebar/Prefabs/SidebarButton.prefab` |
 | 窗口预制体 | `MiniGameKit/Sidebar/SidebarWindow` | `Runtime/UI/Sidebar/Prefabs/SidebarWindow.prefab` |
+| 领奖弹窗 | `MiniGameKit/Sidebar/SidebarRewardTip` | `Runtime/UI/Sidebar/Prefabs/SidebarRewardTip.prefab` |
 
-包内只保存预制体副本。切换到抖音平台（或构建抖音包）时，`SidebarResourceSync` 会把两个预制体复制到项目 `Assets/Resources/MiniGameKit/Sidebar`；切换到其它平台时删除该子目录，避免资源进入无关平台的包体。项目级 Resources 资源统一放在 `Assets/Resources/MiniGameKit` 下（旧 `MGKit` 目录会自动合并）。
+包内只保存预制体副本。切换到抖音平台（或构建抖音包）时，`SidebarResourceSync` 会把上述预制体复制到项目 `Assets/Resources/MiniGameKit/Sidebar`；切换到其它平台时删除该子目录，避免资源进入无关平台的包体。项目级 Resources 资源统一放在 `Assets/Resources/MiniGameKit` 下（旧 `MGKit` 目录会自动合并）。
 
 `SidebarUI` 字段：
 
 | 字段 | 说明 |
 |------|------|
-| `buttonResourcePath` / `windowResourcePath` | 上面两个预制体的 Resources 路径 |
+| `buttonResourcePath` / `windowResourcePath` / `rewardTipResourcePath` | 上述预制体的 Resources 路径 |
 | `canvasSortingOrder` | 运行时创建 Canvas 的排序层级 |
 | `rewardPlayerPrefsKey` | 领取记录键，默认 `MGKit.SidebarRewardClaimed`；留空则每次启动都可领 |
 | `dailyReward` | 勾选后每天可领一次，否则只领一次 |
@@ -156,4 +157,5 @@ public class Singleton<T> : MonoBehaviour where T : Singleton<T>
 - 抖音平台下调用 `CheckSidebarSupported`，支持才加载浮动按键。
 - 点击浮动按键 → 加载窗口；窗口关闭后恢复按键。
 - 运行中从后台回到前台时监听 `OnMiniGameShowWithOptions`，`IsFromSidebar(options)` 为真则发奖并关闭全部入口。
+- 领奖时加载 `SidebarRewardTip` 弹窗提示「奖励提示道具一次」，**不发放实际道具**；需要真实发奖时监听 `onSidebarReward`。
 - Editor 中平台为 `Editor`，不会加载 UI；请在各平台真机/开发者工具中验证。
