@@ -129,19 +129,29 @@ public class Singleton<T> : MonoBehaviour where T : Singleton<T>
 
 ## SidebarUI（抖音侧边栏入口）
 
-预制体：`Runtime/UI/Sidebar/SidebarUI.prefab`，也可用 **`Tools/Minigame/一键添加抖音侧边栏`** 加入当前场景。
+场景中只需挂 `MGKit.SidebarUI` 脚本（**`Tools/Minigame/一键添加抖音侧边栏`** 会创建一个空的 `SidebarUI` 对象并挂上脚本）。按键与窗口都在运行时按需用 `Resources.Load` 加载：
 
-`MGKit.SidebarUI` 负责展示/隐藏侧边栏入口并处理复访奖励，发奖逻辑交给游戏侧：
+| 资源 | Resources 路径 | 说明 |
+|------|----------------|------|
+| 按键预制体 | `MiniGameKit/Sidebar/SidebarButton` | 浮动入口按键 |
+| 窗口预制体 | `MiniGameKit/Sidebar/SidebarWindow` | 侧边栏说明窗口，根节点挂 `SidebarWindow` 声明按钮引用 |
+
+`SidebarUI` 字段：
 
 | 字段 | 说明 |
 |------|------|
-| `openSidebarBut` | 点击后调用 `NavigateToSidebar` 的按钮 |
+| `buttonResourcePath` / `windowResourcePath` | 上面两个预制体的 Resources 路径 |
+| `canvasSortingOrder` | 运行时创建 Canvas 的排序层级 |
 | `rewardPlayerPrefsKey` | 领取记录键，默认 `MGKit.SidebarRewardClaimed`；留空则每次启动都可领 |
 | `dailyReward` | 勾选后每天可领一次，否则只领一次 |
 | `onSidebarReward` | 从侧边栏返回且成功领奖时触发，由游戏侧发奖 |
 
+`SidebarWindow` 字段：`closeButton`（关闭窗口）、`openSidebarButton`（调用 `NavigateToSidebar`）。
+
 行为：
 
-- `Start` 时已领过奖励 → 隐藏；冷启动即来自侧边栏 → 直接发奖；否则 `CheckSidebarSupported`，不支持则隐藏。
-- 运行中从后台回到前台时监听 `OnMiniGameShowWithOptions`，`IsFromSidebar(options)` 为真则发奖。
-- 发奖后写入 `PlayerPrefs` 并隐藏入口。非抖音平台会自动隐藏，可安全常驻场景。
+- `Start` 时已领过奖励 → 不加载；冷启动即来自侧边栏 → 直接发奖；非抖音平台 → 不加载。
+- 抖音平台下调用 `CheckSidebarSupported`，支持才加载浮动按键。
+- 点击浮动按键 → 加载窗口；窗口关闭后恢复按键。
+- 运行中从后台回到前台时监听 `OnMiniGameShowWithOptions`，`IsFromSidebar(options)` 为真则发奖并关闭全部入口。
+- Editor 中平台为 `Editor`，不会加载 UI；请在各平台真机/开发者工具中验证。

@@ -41,7 +41,7 @@
 | 菜单 | 类 | 说明 |
 |------|-----|------|
 | `Tools/Minigame/UI/Text 转 TextMeshPro` | `TextToTextMeshProConverterWindow` | 批量将 Prefab 内 `UnityEngine.UI.Text` 换为 `TextMeshProUGUI`，尽量保留布局与引用 |
-| `Tools/Minigame/一键添加抖音侧边栏` | `SidebarQuickAddMenu` | 将 `Runtime/UI/Sidebar/SidebarUI.prefab` 实例化到当前场景：自动查找/创建 Canvas（ScreenSpaceOverlay），拉伸铺满、支持 Undo；当前场景已有则选中并提示。Play Mode 下禁用 |
+| `Tools/Minigame/一键添加抖音侧边栏` | `SidebarQuickAddMenu` | 在当前场景创建一个空 `SidebarUI` 对象并挂 `SidebarUI` 脚本（**不放置任何预制体**）；运行时再按需 `Resources.Load` 按键与窗口。支持 Undo；当前场景已有则选中并提示。Play Mode 下禁用 |
 
 ---
 
