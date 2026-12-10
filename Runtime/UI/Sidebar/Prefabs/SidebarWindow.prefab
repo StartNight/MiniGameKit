@@ -199,7 +199,7 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_text: X 100
+  m_text: "\u63D0\u793A\u9053\u5177\xD71"
   m_isRightToLeft: 0
   m_fontAsset: {fileID: 11400000, guid: e7b808dba8679d54d96e2f7c4abdfd6a, type: 2}
   m_sharedMaterial: {fileID: 4144800033128793222, guid: e7b808dba8679d54d96e2f7c4abdfd6a, type: 2}
@@ -949,7 +949,7 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_text: "3.\u8FDB\u5165\u6E38\u620F\u83B7\u53D6\u5956\u52B1"
+  m_text: "3.\u8FDB\u5165\u6E38\u620F\u9886\u63D0\u793A\u9053\u5177"
   m_isRightToLeft: 0
   m_fontAsset: {fileID: 11400000, guid: e7b808dba8679d54d96e2f7c4abdfd6a, type: 2}
   m_sharedMaterial: {fileID: 4144800033128793222, guid: e7b808dba8679d54d96e2f7c4abdfd6a, type: 2}

@@ -25,6 +25,8 @@ namespace MGKit
         public string buttonResourcePath = "MiniGameKit/Sidebar/SidebarButton";
         [Tooltip("侧边栏说明窗口预制体")]
         public string windowResourcePath = "MiniGameKit/Sidebar/SidebarWindow";
+        [Tooltip("领奖提示弹窗预制体")]
+        public string rewardTipResourcePath = "MiniGameKit/Sidebar/SidebarRewardTip";
 
         [Header("画布")]
         [Tooltip("运行时创建的 Canvas 排序层级")]
@@ -41,6 +43,7 @@ namespace MGKit
         private Canvas _canvas;
         private GameObject _buttonInstance;
         private GameObject _windowInstance;
+        private GameObject _rewardTipInstance;
         private bool _subscribed;
 
         private void OnEnable()
@@ -200,6 +203,49 @@ namespace MGKit
             MarkRewardClaimed();
             onSidebarReward?.Invoke();
             CloseAll();
+            ShowRewardTip();
+        }
+
+        private void ShowRewardTip()
+        {
+            if (_rewardTipInstance != null)
+                return;
+
+            var prefab = Resources.Load<GameObject>(rewardTipResourcePath);
+            if (prefab == null)
+            {
+                Debug.LogError($"[SidebarUI] 未找到领奖提示弹窗资源：Resources/{rewardTipResourcePath}");
+                return;
+            }
+
+            var canvas = EnsureCanvas();
+            _rewardTipInstance = Instantiate(prefab, canvas.transform);
+            _rewardTipInstance.name = "SidebarRewardTip";
+
+            var view = _rewardTipInstance.GetComponent<SidebarRewardTip>();
+            var closeButton = view != null && view.closeButton != null
+                ? view.closeButton
+                : _rewardTipInstance.GetComponentInChildren<Button>(true);
+
+            if (closeButton != null)
+                closeButton.onClick.AddListener(CloseRewardTip);
+        }
+
+        private void CloseRewardTip()
+        {
+            if (_rewardTipInstance == null)
+                return;
+
+#if UNITY_EDITOR
+            if (!Application.isPlaying)
+            {
+                DestroyImmediate(_rewardTipInstance);
+                _rewardTipInstance = null;
+                return;
+            }
+#endif
+            Destroy(_rewardTipInstance);
+            _rewardTipInstance = null;
         }
 
         private void CloseAll()
