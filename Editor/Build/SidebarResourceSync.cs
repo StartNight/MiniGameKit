@@ -112,8 +112,10 @@ namespace MGKit.Editor
                     continue;
                 }
 
-                // 内容一致就不重写，保持目标资源 GUID 稳定
-                if (FilesEqual(source, target))
+                // 项目副本可能被 SidebarConfig 改过，不能用文件内容直接比较；
+                // 这里记录包内模板的哈希，模板未变就保留项目副本。
+                string sourceHash = ComputeFileHash(source);
+                if (File.Exists(Path.GetFullPath(target)) && GetTemplateHash(PrefabNames[i]) == sourceHash)
                     continue;
 
                 if (AssetDatabase.LoadAssetAtPath<GameObject>(target) != null)
@@ -123,13 +125,21 @@ namespace MGKit.Editor
                 {
                     Debug.LogError($"[SidebarResourceSync] 复制失败：{source} → {target}");
                     succeeded = false;
+                    continue;
                 }
+
+                SetTemplateHash(PrefabNames[i], sourceHash);
             }
 
             AssetDatabase.SaveAssets();
 
             if (succeeded)
+            {
+                if (!SidebarConfigApplier.TryApplyToProjectCopy(out string applyError))
+                    Debug.LogWarning($"[SidebarResourceSync] 侧边栏展示配置应用失败：{applyError}");
+
                 Debug.Log($"[SidebarResourceSync] 已复制侧边栏资源到 {ProjectResourceFolder}");
+            }
 
             return succeeded;
         }
@@ -164,6 +174,41 @@ namespace MGKit.Editor
             }
 
             return true;
+        }
+
+        private static string TemplateHashKey(string prefabName)
+        {
+            return "MGKit.SidebarTemplateHash." + prefabName;
+        }
+
+        private static string GetTemplateHash(string prefabName)
+        {
+            return EditorPrefs.GetString(TemplateHashKey(prefabName), string.Empty);
+        }
+
+        private static void SetTemplateHash(string prefabName, string hash)
+        {
+            EditorPrefs.SetString(TemplateHashKey(prefabName), hash);
+        }
+
+        private static string ComputeFileHash(string assetPath)
+        {
+            string fullPath = Path.GetFullPath(assetPath);
+            if (!File.Exists(fullPath))
+                return string.Empty;
+
+            byte[] bytes = File.ReadAllBytes(fullPath);
+            unchecked
+            {
+                uint hash = 2166136261;
+                for (int i = 0; i < bytes.Length; i++)
+                {
+                    hash ^= bytes[i];
+                    hash *= 16777619;
+                }
+
+                return hash.ToString("X8") + "_" + bytes.Length;
+            }
         }
 
         private static bool FilesEqual(string sourceAssetPath, string targetAssetPath)
