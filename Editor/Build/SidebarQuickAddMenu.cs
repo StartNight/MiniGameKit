@@ -34,6 +34,8 @@ namespace MGKit.Editor
             Undo.RegisterCreatedObjectUndo(go, "添加抖音侧边栏");
             Undo.AddComponent<SidebarUI>(go);
 
+            SidebarResourceSync.SyncForCurrentDefines();
+
             Selection.activeGameObject = go;
             EditorSceneManager.MarkSceneDirty(activeScene);
             Debug.Log($"[MiniGame] 已添加侧边栏入口脚本：{ObjectName}（运行时按需加载 UI）");

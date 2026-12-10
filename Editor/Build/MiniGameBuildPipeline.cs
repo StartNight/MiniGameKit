@@ -154,6 +154,8 @@ namespace MGKit.Editor
                 return null;
             }
 
+            SidebarResourceSync.Sync(config.Platform);
+
             using (BuildEnvironmentScope.Begin(config.Platform, group))
             {
                 OnProgress?.Invoke(0.1f, "切换构建平台...");
@@ -248,6 +250,7 @@ namespace MGKit.Editor
         public static bool RunWeChatBuild(BuildConfig config)
         {
             var group = config.GetBuildTargetGroup();
+            SidebarResourceSync.Sync(MiniGamePlatform.WeChatMiniGame);
 
             using (BuildEnvironmentScope.Begin(MiniGamePlatform.WeChatMiniGame, group))
             {
@@ -345,6 +348,7 @@ namespace MGKit.Editor
         public static bool RunDouyinBuild(BuildConfig config)
         {
             var group = config.GetBuildTargetGroup();
+            SidebarResourceSync.Sync(MiniGamePlatform.DouyinMiniGame);
 
             using (BuildEnvironmentScope.Begin(MiniGamePlatform.DouyinMiniGame, group))
             {

@@ -58,6 +58,7 @@ namespace MGKit.Editor
             ToolbarExtender.RightToolbarGUI.Add(OnToolbarGUI);
             EditorApplication.delayCall += EnsureDouyinMacroConsistentWithSdk;
             EditorApplication.delayCall += EnsureWeChatTemplateWhenWeChatActive;
+            EditorApplication.delayCall += SidebarResourceSync.SyncForCurrentDefines;
         }
 
         /// <summary>
@@ -372,6 +373,9 @@ namespace MGKit.Editor
 
                 EditorUtility.DisplayProgressBar("Platform Switcher", "正在刷新 AssetDatabase...", 0.9f);
                 AssetDatabase.Refresh();
+
+                // 抖音：把侧边栏预制体复制到项目 Resources；其它平台移除，避免打入包体
+                SidebarResourceSync.Sync(config.Platform);
 
 #if UNITY_ADDRESSABLES
                 // 切换平台时同步把 Addressables 分组切到该平台对应的 Provider；
