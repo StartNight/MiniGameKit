@@ -136,7 +136,7 @@ public class Singleton<T> : MonoBehaviour where T : Singleton<T>
 | 按键预制体 | `MiniGameKit/Sidebar/SidebarButton` | `Runtime/UI/Sidebar/Prefabs/SidebarButton.prefab` |
 | 窗口预制体 | `MiniGameKit/Sidebar/SidebarWindow` | `Runtime/UI/Sidebar/Prefabs/SidebarWindow.prefab` |
 
-包内只保存预制体副本。切换到抖音平台（或构建抖音包）时，`SidebarResourceSync` 会把两个预制体复制到项目 `Assets/Resources/MiniGameKit/Sidebar`；切换到其它平台时删除该目录，避免资源进入无关平台的包体。
+包内只保存预制体副本。切换到抖音平台（或构建抖音包）时，`SidebarResourceSync` 会把两个预制体复制到项目 `Assets/Resources/MiniGameKit/Sidebar`；切换到其它平台时删除该子目录，避免资源进入无关平台的包体。项目级 Resources 资源统一放在 `Assets/Resources/MiniGameKit` 下（旧 `MGKit` 目录会自动合并）。
 
 `SidebarUI` 字段：
 
