@@ -41,7 +41,24 @@
 | 菜单 | 类 | 说明 |
 |------|-----|------|
 | `Tools/Minigame/UI/Text 转 TextMeshPro` | `TextToTextMeshProConverterWindow` | 批量将 Prefab 内 `UnityEngine.UI.Text` 换为 `TextMeshProUGUI`，尽量保留布局与引用 |
-| `Tools/Minigame/一键添加抖音侧边栏` | `SidebarQuickAddMenu` | 在当前场景创建一个空 `SidebarUI` 对象并挂 `SidebarUI` 脚本（**不放置任何预制体**）；运行时再按需 `Resources.Load` 按键与窗口。会按当前宏同步侧边栏资源。支持 Undo；当前场景已有则选中并提示。Play Mode 下禁用 |
+| `Tools/Minigame/一键添加抖音侧边栏` | `SidebarConfigWindow` | 打开「抖音侧边栏配置」窗口：配置第二步 UI、第三步奖励图标与文案，并可把配置应用到项目资源，或把 `SidebarUI` 脚本加入当前场景（**不放置任何预制体**）；运行时再按需 `Resources.Load` 按键与窗口。 |
+
+### 侧边栏展示配置
+
+「抖音侧边栏配置」窗口用于调整项目内 `SidebarWindow.prefab` 的展示内容，配置缓存在工程中：
+
+| 配置项 | 字段 | 说明 |
+|--------|------|------|
+| 第二步 UI | `step2Sprite` | 第二步节点 `2` 的展示图 |
+| 第三步奖励图标 | `step3Icon` | 第三步节点 `3` 的奖励图标 |
+| 第三步奖励提示语 | `step3RewardText` | 节点 `3/Text (TMP)` 的文案 |
+| 第三步说明 | `step3Prompt` | 节点 `Text (TMP) (2)` 的文案 |
+
+- 配置文件：`Assets/Editor/MiniGameKit/SidebarConfig.asset`（`SidebarConfig`），首次打开窗口时自动创建，随工程提交。
+- 留空的字段回退到包内模板默认值；「恢复默认值」会把配置清空，再点击「应用配置到项目资源」即可还原。
+- 「应用配置到项目资源」由 `SidebarConfigApplier` 写入 `Assets/Resources/MiniGameKit/Sidebar/SidebarWindow.prefab`；包内模板保持不变，切换平台重新复制后会自动再次应用。
+- 「添加到当前场景」由 `SidebarQuickAddMenu.TryAddToActiveScene` 创建空 `SidebarUI` 对象并挂脚本；支持 Undo，当前场景已有则选中并提示，Play Mode 下禁用。
+- 配置修改不会影响包内模板，也不会触发资源重新复制（模板哈希不变时保持项目副本 GUID 稳定）。
 
 ### 侧边栏资源同步
 
@@ -52,8 +69,8 @@
 | 切换到抖音平台 / 构建抖音小游戏 | 复制 `SidebarButton.prefab`、`SidebarWindow.prefab`、`SidebarRewardTip.prefab` 到 `Assets/Resources/MiniGameKit/Sidebar` |
 | 切换到其它平台 / 构建其它平台 | 删除 `Assets/Resources/MiniGameKit/Sidebar`，避免资源打进无关包体 |
 | 首次升级到新路径 | 自动把旧的 `Assets/Resources/MGKit` 内容合并到 `Assets/Resources/MiniGameKit` |
-| 执行「一键添加抖音侧边栏」 | 按当前 `DOUYINMINIGAME` 宏执行上述同步 |
-| 打开工程 / 域重载后 | 按当前 `DOUYINMINIGAME` 宏自动校正；内容一致时不重写，保持 GUID 稳定 |
+| 打开配置窗口 / 应用配置 / 添加到当前场景 | 按当前 `DOUYINMINIGAME` 宏执行上述同步，并在复制后应用展示配置 |
+| 打开工程 / 域重载后 | 按当前 `DOUYINMINIGAME` 宏自动校正；包内模板哈希未变时不重新复制，保持项目副本 GUID 稳定 |
 
 ---
 
