@@ -381,7 +381,10 @@ namespace MGKit.Editor
                 }
 #endif
 
-                OnProgress?.Invoke(0.5f, "调用 TTSDK 构建...");
+                OnProgress?.Invoke(0.5f, "应用抖音 CDN/StreamingAssets 配置...");
+                var douyinContext = DouyinPostBuild.Prepare();
+
+                OnProgress?.Invoke(0.6f, "调用 TTSDK 构建...");
                 var buildPath = string.IsNullOrEmpty(config.OutputPath)
                     ? ResolveOutputPath(config, BuildTarget.WebGL)
                     : config.OutputPath;
@@ -391,6 +394,9 @@ namespace MGKit.Editor
                     LogError($"抖音小游戏构建失败: {error}");
                     return false;
                 }
+
+                OnProgress?.Invoke(0.95f, "抖音产物后处理（符号表/CDN 镜像）...");
+                DouyinPostBuild.Process(outputPath, douyinContext);
 
                 Log($"抖音小游戏构建完成: {outputPath}");
                 BuildArtifactPaths.WriteCiOutputMarker(MiniGamePlatform.DouyinMiniGame, outputPath);
