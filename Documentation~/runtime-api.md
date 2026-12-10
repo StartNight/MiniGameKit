@@ -9,9 +9,20 @@
 ```csharp
 public static event Action OnMiniGameShow;
 public static event Action OnMiniGameHide;
+public static event Action<Dictionary<string, object>> OnMiniGameShowWithOptions;
 ```
 
-微信/抖音在 `Start` 中注册 `WX.OnShow` / `TT.OnShow` 等并转发到上述事件。旧 API `WXOnShow()` 已废弃，请订阅事件。
+微信/抖音在 `Start` 中注册 `WX.OnShow` / `TT.OnShow` 等并转发到上述事件。旧 API `WXOnShow()` 已废弃，请订阅事件。`OnMiniGameShowWithOptions` 额外携带宿主返回的参数（抖音侧边栏复访判断依赖其中的 `launch_from` / `location`）。
+
+### 抖音侧边栏
+
+| 方法 | 说明 |
+|------|------|
+| `CheckSidebarSupported(Action<bool> onResult, ...)` | 检测宿主是否支持侧边栏（抖音 `tt.checkScene`）；不支持时回调 `false` |
+| `NavigateToSidebar(Action onSuccess = null, ...)` | 跳转侧边栏（抖音 `tt.navigateToScene({ scene: 'sidebar' })`） |
+| `IsFromSidebar(IReadOnlyDictionary<string, object> options = null)` | 是否从首页侧边栏卡片进入；`options` 为空时读取冷启动启动参数 |
+
+非抖音平台 `CheckSidebarSupported` 恒为 `false`、`IsFromSidebar` 恒为 `false`，可直接跨平台调用。
 
 ### 广告（委托 AdManager）
 
@@ -113,3 +124,24 @@ public class Singleton<T> : MonoBehaviour where T : Singleton<T>
 - **其它平台**：后台线程调用 `SplashScreen.Stop`
 
 无需在场景中挂载组件。
+
+---
+
+## SidebarUI（抖音侧边栏入口）
+
+预制体：`Runtime/UI/Sidebar/SidebarUI.prefab`，也可用 **`Tools/Minigame/一键添加抖音侧边栏`** 加入当前场景。
+
+`MGKit.SidebarUI` 负责展示/隐藏侧边栏入口并处理复访奖励，发奖逻辑交给游戏侧：
+
+| 字段 | 说明 |
+|------|------|
+| `openSidebarBut` | 点击后调用 `NavigateToSidebar` 的按钮 |
+| `rewardPlayerPrefsKey` | 领取记录键，默认 `MGKit.SidebarRewardClaimed`；留空则每次启动都可领 |
+| `dailyReward` | 勾选后每天可领一次，否则只领一次 |
+| `onSidebarReward` | 从侧边栏返回且成功领奖时触发，由游戏侧发奖 |
+
+行为：
+
+- `Start` 时已领过奖励 → 隐藏；冷启动即来自侧边栏 → 直接发奖；否则 `CheckSidebarSupported`，不支持则隐藏。
+- 运行中从后台回到前台时监听 `OnMiniGameShowWithOptions`，`IsFromSidebar(options)` 为真则发奖。
+- 发奖后写入 `PlayerPrefs` 并隐藏入口。非抖音平台会自动隐藏，可安全常驻场景。
