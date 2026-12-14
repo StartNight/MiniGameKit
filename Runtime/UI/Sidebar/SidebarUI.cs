@@ -30,7 +30,7 @@ namespace MGKit
 
         [Header("画布")]
         [Tooltip("运行时创建的 Canvas 排序层级")]
-        public int canvasSortingOrder;
+        public int canvasSortingOrder = 100;
 
         [Header("奖励")]
         [Tooltip("领取记录使用的 PlayerPrefs 键；留空则不记录（每次启动都可领）")]
@@ -94,11 +94,14 @@ namespace MGKit
             if (MiniGameKit.CurrentPlatform != MiniGamePlatform.DouyinMiniGame)
                 return;
 
-            MiniGameKit.CheckSidebarSupported(supported =>
-            {
-                if (supported)
-                    LoadSidebarButton();
-            });
+            MiniGameKit.CheckSidebarSupported(
+                supported =>
+                {
+                    if (supported)
+                        LoadSidebarButton();
+                },
+                null,
+                (code, msg) => Debug.LogWarning($"[SidebarUI] 检测侧边栏支持失败：{code} {msg}"));
         }
 
         private void OnMiniGameShow(Dictionary<string, object> options)
